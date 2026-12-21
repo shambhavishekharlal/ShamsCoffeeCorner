@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Café Companion | Smarter Café Experience (Python + Gemini)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cafe: {
+              50: '#FAF7F2',
+              100: '#F4EDE2',
+              200: '#E6D7C3',
+              300: '#D3BDA1',
+              400: '#B89B79',
+              500: '#9A7B56',
+              600: '#7F6241',
+              700: '#654C32',
+              800: '#4D3925',
+              900: '#362719'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #2B1E12;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F4EDE2; }
+    ::-webkit-scrollbar-thumb { background: #D3BDA1; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR -->
+  <header class="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-[#E6D7C3]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7F6241] to-[#4D3925] flex items-center justify-center text-white shadow-sm shadow-[#7F6241]/20 text-lg">
+          ☕
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-serif font-bold text-lg text-[#362719] tracking-tight">The Café Companion</span>
+            <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+              Python + Gemini AI
+            </span>
+          </div>
+          <p class="text-[11px] text-[#7F6241] hidden md:block">
+            Smarter Ordering • Dynamic Waits • Discovery • Room Pulse • Connections
+          </p>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Room Vibe Pill -->
+        <div id="nav-vibe-pill" class="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Room Vibe: <strong id="vibe-score-display">4.8 ★</strong></span>
+        </div>
+
+        <!-- Ask Companion Button -->
+        <button onclick="toggleChat(true)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-700 to-[#7F6241] text-white text-xs sm:text-sm font-semibold shadow-sm hover:opacity-95 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-200"></i>
+          <span>Ask Companion</span>
+        </button>
+
+        <!-- Cart Button -->
+        <button onclick="toggleCart(true)" class="relative p-2 rounded-full hover:bg-[#E6D7C3]/50 text-[#4D3925] transition" title="View Order Tray">
+          <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+          <span id="cart-badge" class="hidden absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-amber-700 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Role Toggle Switcher -->
+        <div class="flex items-center bg-[#E6D7C3]/60 p-1 rounded-full border border-[#D3BDA1]/60">
+          <button id="btn-role-customer" onclick="setRole('customer')" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-[#362719] shadow-sm transition">
+            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+            <span>Customer</span>
+          </button>
+          <button id="btn-role-barista" onclick="setRole('barista')" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-[#7F6241] hover:text-[#362719] transition">
+            <i data-lucide="store" class="w-3.5 h-3.5"></i>
+            <span>Barista KDS</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ================= CUSTOMER VIEW ================= -->
+    <div id="customer-view" class="space-y-6">
+
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#4D3925] via-[#654C32] to-[#7F6241] text-white p-6 sm:p-8 shadow-xl">
+        <div class="relative z-10 max-w-2xl space-y-3">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 text-xs font-semibold">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+            AI-Enhanced Café Sanctuary (Powered by Python & Gemini)
+          </div>
+          <h1 class="font-serif text-2xl sm:text-4xl font-bold tracking-tight">
+            Welcome to the Smart Counter.
+          </h1>
+          <p class="text-amber-100/80 text-xs sm:text-sm leading-relaxed">
+            Order conversationally with Gemini, track real-time kitchen waits, discover taste pairings matched to your mood, and connect with people around you.
+          </p>
+
+          <div class="pt-2 flex flex-wrap gap-2.5">
+            <button onclick="toggleChat(true)" class="px-4 py-2.5 rounded-xl bg-white text-[#4D3925] hover:bg-amber-50 font-semibold text-xs sm:text-sm shadow-md flex items-center gap-2 transition">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-700"></i>
+              <span>Talk to AI Barista</span>
+            </button>
+            <button onclick="switchCustomerTab('vibe')" class="px-4 py-2.5 rounded-xl bg-black/20 hover:bg-black/30 border border-white/20 text-white font-medium text-xs sm:text-sm flex items-center gap-1.5 transition">
+              <span>Check Room Pulse</span>
+            </button>
+          </div>
+        </div>
+        <div class="absolute -right-8 -bottom-10 opacity-15 text-[180px] pointer-events-none select-none">☕</div>
+      </div>
+
+      <!-- Customer Tabs -->
+      <div class="flex items-center gap-1.5 p-1.5 bg-[#E6D7C3]/60 rounded-2xl border border-[#D3BDA1]/50 overflow-x-auto no-scrollbar">
+        <button id="cust-tab-menu" onclick="switchCustomerTab('menu')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-[#362719] shadow-sm transition">
+          <i data-lucide="coffee" class="w-4 h-4"></i>
+          <span>Menu & Discovery</span>
+        </button>
+        <button id="cust-tab-orders" onclick="switchCustomerTab('orders')" class="relative flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#7F6241] hover:text-[#362719] transition">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          <span>My Orders & Waits</span>
+          <span id="active-orders-dot" class="w-2 h-2 rounded-full bg-amber-600 animate-ping"></span>
+        </button>
+        <button id="cust-tab-connect" onclick="switchCustomerTab('connect')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#7F6241] hover:text-[#362719] transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Connect Lounge</span>
+        </button>
+        <button id="cust-tab-vibe" onclick="switchCustomerTab('vibe')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#7F6241] hover:text-[#362719] transition">
+          <i data-lucide="thermometer" class="w-4 h-4"></i>
+          <span>Understand Room</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: MENU & DISCOVERY -->
+      <div id="content-menu" class="space-y-6">
+        <!-- Mood Recommender -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="compass" class="w-4 h-4 text-amber-700"></i>
+              <h3 class="font-serif font-bold text-sm sm:text-base text-[#362719]">
+                Personalized Discovery — Match Your Vibe
+              </h3>
+            </div>
+            <span class="text-[11px] text-[#7F6241]">Powered by Gemini</span>
+          </div>
+          <p class="text-xs text-[#7F6241]">
+            Select what best describes your goal today for an instant AI recommendation:
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="handleMoodSelect('all')" class="mood-btn text-xs font-medium px-3.5 py-1.5 rounded-full border bg-[#7F6241] text-white border-[#654C32] transition">✨ All Vibes</button>
+            <button onclick="handleMoodSelect('focus')" class="mood-btn text-xs font-medium px-3.5 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50 hover:bg-[#E6D7C3] transition">🎯 Deep Focus / Work</button>
+            <button onclick="handleMoodSelect('morning-boost')" class="mood-btn text-xs font-medium px-3.5 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50 hover:bg-[#E6D7C3] transition">⚡ Energy Boost</button>
+            <button onclick="handleMoodSelect('chill')" class="mood-btn text-xs font-medium px-3.5 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50 hover:bg-[#E6D7C3] transition">🌿 Calm & Chill</button>
+            <button onclick="handleMoodSelect('refresh')" class="mood-btn text-xs font-medium px-3.5 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50 hover:bg-[#E6D7C3] transition">🍋 Cool & Refreshing</button>
+            <button onclick="handleMoodSelect('sweet')" class="mood-btn text-xs font-medium px-3.5 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50 hover:bg-[#E6D7C3] transition">🥐 Sweet Treat</button>
+          </div>
+
+          <!-- Recommendation Result Card -->
+          <div id="rec-result-box" class="hidden mt-3 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200">
+            <div class="flex items-center gap-2 text-xs font-bold text-amber-900 mb-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span>AI Sommelier Recommendation:</span>
+            </div>
+            <p id="rec-sommelier-note" class="text-xs text-amber-950 italic mb-2"></p>
+            <div id="rec-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Search & Categories -->
+        <div class="flex flex-col sm:flex-row gap-3 items-center justify-between">
+          <div class="relative w-full sm:w-72">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
+            <input type="text" id="menu-search-input" oninput="renderMenu()" placeholder="Search espresso, matcha, oat, vegan..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-[#D3BDA1] bg-white text-xs sm:text-sm text-[#362719] focus:outline-none focus:ring-2 focus:ring-amber-600/50">
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto no-scrollbar">
+            <button onclick="setCategory('all')" class="cat-pill text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium bg-[#4D3925] text-white">All Items</button>
+            <button onclick="setCategory('coffee')" class="cat-pill text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium bg-[#F4EDE2] text-[#654C32]">Specialty Coffee</button>
+            <button onclick="setCategory('tea')" class="cat-pill text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium bg-[#F4EDE2] text-[#654C32]">Matcha & Tea</button>
+            <button onclick="setCategory('refreshers')" class="cat-pill text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium bg-[#F4EDE2] text-[#654C32]">Refreshers</button>
+            <button onclick="setCategory('bakery')" class="cat-pill text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium bg-[#F4EDE2] text-[#654C32]">Pastries</button>
+            <button onclick="setCategory('bites')" class="cat-pill text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium bg-[#F4EDE2] text-[#654C32]">Savory Bites</button>
+          </div>
+        </div>
+
+        <!-- Menu Grid -->
+        <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- TAB 2: MY ORDERS & BETTER WAITS -->
+      <div id="content-orders" class="hidden space-y-6">
+        <div class="p-5 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="clock" class="w-5 h-5 text-amber-700"></i>
+              <h3 class="font-serif font-bold text-base text-[#362719]">Live Queue & Wait Time Intelligence</h3>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Kitchen Active</span>
+          </div>
+          <div id="orders-list-container" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CONNECT LOUNGE -->
+      <div id="content-connect" class="hidden space-y-6">
+        <div class="p-5 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-amber-700"></i>
+              <h3 class="font-serif font-bold text-base text-[#362719]">Café Community Lounge</h3>
+            </div>
+            <span class="text-xs bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full font-semibold">Opt-in Networking</span>
+          </div>
+          <p class="text-xs text-[#7F6241]">
+            Discover fellow patrons, coworkers, and creatives seated around the café. Use Gemini AI to craft natural, pressure-free icebreakers!
+          </p>
+          <form onsubmit="handleJoinCommunity(event)" class="mt-4 p-4 rounded-xl bg-[#FAF7F2] border border-[#E6D7C3] grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
+            <div>
+              <label class="block font-medium text-[#4D3925] mb-1">Your Name</label>
+              <input type="text" id="comm-name" placeholder="e.g. Jordan" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D3BDA1] bg-white text-[#362719]" required>
+            </div>
+            <div>
+              <label class="block font-medium text-[#4D3925] mb-1">Your Table</label>
+              <select id="comm-table" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D3BDA1] bg-white text-[#362719]">
+                <option value="Table 1 (Window)">Table 1 (Window)</option>
+                <option value="Table 2 (Lounge)">Table 2 (Lounge)</option>
+                <option value="Table 4 (Coworking)" selected>Table 4 (Coworking)</option>
+                <option value="Table 7 (Patio)">Table 7 (Patio)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-[#4D3925] mb-1">What are you working on?</label>
+              <input type="text" id="comm-work" placeholder="e.g. Python app, Reading design" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D3BDA1] bg-white text-[#362719]" required>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2 px-3 rounded-lg bg-[#7F6241] hover:bg-[#654C32] text-white font-semibold transition">Join Board (👋)</button>
+            </div>
+          </form>
+        </div>
+        <div id="community-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- TAB 4: UNDERSTAND ROOM -->
+      <div id="content-vibe" class="hidden space-y-6">
+        <div class="p-5 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm">
+          <div class="flex items-center gap-2 mb-2">
+            <i data-lucide="thermometer" class="w-5 h-5 text-amber-700"></i>
+            <h3 class="font-serif font-bold text-base text-[#362719]">Understand the Room — Live Feedback</h3>
+          </div>
+          <p class="text-xs text-[#7F6241]">
+            Help the café team tune the space to perfection. Baristas receive aggregated AI sentiment summaries to adjust music, climate, and pacing.
+          </p>
+          <form onsubmit="handleFeedbackSubmit(event)" class="mt-5 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-[#4D3925] mb-1.5">How is your café experience right now?</label>
+              <div class="flex items-center gap-2" id="star-rating-btns">
+                <button type="button" onclick="setRating(1)" class="star-btn w-9 h-9 rounded-xl font-bold text-sm bg-amber-600 text-white">★ 1</button>
+                <button type="button" onclick="setRating(2)" class="star-btn w-9 h-9 rounded-xl font-bold text-sm bg-amber-600 text-white">★ 2</button>
+                <button type="button" onclick="setRating(3)" class="star-btn w-9 h-9 rounded-xl font-bold text-sm bg-amber-600 text-white">★ 3</button>
+                <button type="button" onclick="setRating(4)" class="star-btn w-9 h-9 rounded-xl font-bold text-sm bg-amber-600 text-white">★ 4</button>
+                <button type="button" onclick="setRating(5)" class="star-btn w-9 h-9 rounded-xl font-bold text-sm bg-amber-600 text-white">★ 5</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#4D3925] mb-1.5">Room Vibe:</label>
+              <div class="flex flex-wrap gap-2" id="vibe-choice-btns">
+                <button type="button" onclick="setVibe('focused')" class="vibe-btn text-xs px-3 py-1.5 rounded-full border bg-[#7F6241] text-white border-[#654C32]">💻 Deep Focus</button>
+                <button type="button" onclick="setVibe('calm')" class="vibe-btn text-xs px-3 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50">🌿 Serene & Calm</button>
+                <button type="button" onclick="setVibe('energetic')" class="vibe-btn text-xs px-3 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50">⚡ Lively & Upbeat</button>
+                <button type="button" onclick="setVibe('noisy')" class="vibe-btn text-xs px-3 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50">📢 A Bit Noisy</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-[#4D3925] mb-1.5">Temperature:</label>
+                <select id="fb-temp" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D3BDA1] bg-[#FAF7F2] text-xs text-[#362719]">
+                  <option value="just right" selected>Just Right</option>
+                  <option value="too cold">Too Cold</option>
+                  <option value="too warm">Too Warm</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#4D3925] mb-1.5">Music Volume:</label>
+                <select id="fb-music" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D3BDA1] bg-[#FAF7F2] text-xs text-[#362719]">
+                  <option value="perfect" selected>Perfect</option>
+                  <option value="quiet">A bit quiet</option>
+                  <option value="loud">A bit loud</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#4D3925] mb-1.5">Optional Note for Baristas:</label>
+              <input type="text" id="fb-note" placeholder="e.g. Great jazz playlist, thanks for warm service!" class="w-full px-3 py-2 rounded-xl border border-[#D3BDA1] bg-[#FAF7F2] text-xs text-[#362719]">
+            </div>
+            <button type="submit" id="btn-submit-fb" class="py-2.5 px-5 rounded-xl bg-gradient-to-r from-amber-700 to-[#7F6241] text-white font-semibold text-xs shadow-md flex items-center gap-2 transition">
+              <i data-lucide="thumbs-up" class="w-4 h-4"></i>
+              <span>Submit Live Pulse Check</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BARISTA KDS VIEW ================= -->
+    <div id="barista-view" class="hidden space-y-6">
+      <!-- Top Metrics -->
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div class="p-4 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-semibold text-[#7F6241] uppercase tracking-wider">Active Queue</span>
+            <div id="kds-metric-queue" class="text-2xl font-bold font-mono text-[#362719]">0 orders</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center text-amber-800 text-lg">☕</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-semibold text-[#7F6241] uppercase tracking-wider">Dynamic Wait</span>
+            <div id="kds-metric-wait" class="text-2xl font-bold font-mono text-amber-700">~5 mins</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-800">
+            <i data-lucide="clock" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-semibold text-[#7F6241] uppercase tracking-wider">Room Sentiment</span>
+            <div id="kds-metric-score" class="text-2xl font-bold font-mono text-emerald-700">4.8 / 5.0</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-800">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-semibold text-[#7F6241] uppercase tracking-wider">Ready for Counter</span>
+            <div id="kds-metric-ready" class="text-2xl font-bold font-mono text-blue-700">0</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-800">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Atmosphere & Live Pulse Insights -->
+      <div class="p-5 rounded-2xl bg-gradient-to-r from-amber-900 via-[#654C32] to-[#4D3925] text-white shadow-md space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+            <h3 class="font-serif font-bold text-sm sm:text-base">Gemini Atmosphere & Live Pulse Insights</h3>
+          </div>
+          <button onclick="refreshSentiment()" class="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1 rounded-full flex items-center gap-1.5 transition">
+            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+            <span>Refresh Analysis</span>
+          </button>
+        </div>
+        <p id="kds-live-notice" class="text-xs text-amber-100/90 leading-relaxed"></p>
+        <div id="kds-tips-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1"></div>
+      </div>
+
+      <!-- Kanban Columns -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Incoming Column -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b-2 border-amber-600">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+              <h4 id="kds-col-pending-title" class="font-bold text-sm text-[#362719]">Incoming Queue (0)</h4>
+            </div>
+          </div>
+          <div id="kds-col-pending" class="space-y-3"></div>
+        </div>
+        <!-- Brewing Column -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b-2 border-blue-600">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></span>
+              <h4 id="kds-col-brewing-title" class="font-bold text-sm text-[#362719]">At Espresso Bar (0)</h4>
+            </div>
+          </div>
+          <div id="kds-col-brewing" class="space-y-3"></div>
+        </div>
+        <!-- Ready Column -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b-2 border-emerald-600">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+              <h4 id="kds-col-ready-title" class="font-bold text-sm text-[#362719]">Ready for Counter (0)</h4>
+            </div>
+          </div>
+          <div id="kds-col-ready" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= SLIDE-OUT CART DRAWER ================= -->
+  <div id="cart-drawer-overlay" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex justify-end">
+    <div class="w-full max-w-md bg-[#FAF7F2] h-full shadow-2xl flex flex-col border-l border-[#E6D7C3]">
+      <div class="p-4 sm:p-5 border-b border-[#E6D7C3] flex items-center justify-between bg-white/70">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">☕</span>
+          <h2 class="font-serif font-bold text-lg text-[#362719]">Your Café Order</h2>
+          <span id="cart-drawer-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#E6D7C3] text-[#4D3925]">0 items</span>
+        </div>
+        <button onclick="toggleCart(false)" class="p-1.5 rounded-full hover:bg-stone-200/60 text-stone-600">✕</button>
+      </div>
+      <div class="bg-amber-100/70 px-4 py-2 text-xs text-amber-900 border-b border-amber-200/50 flex items-center justify-between">
+        <span>⚡ Live Kitchen Estimate:</span>
+        <span id="cart-wait-est" class="font-semibold">Ready in ~5 mins</span>
+      </div>
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3"></div>
+      <div id="cart-footer" class="p-4 sm:p-5 border-t border-[#E6D7C3] bg-white/90 space-y-3 hidden">
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="block text-[#7F6241] font-medium mb-1">Name</label>
+            <input type="text" id="order-cust-name" value="Alex M." class="w-full px-2.5 py-1.5 rounded-lg border border-[#D3BDA1] bg-[#FAF7F2] text-[#362719]">
+          </div>
+          <div>
+            <label class="block text-[#7F6241] font-medium mb-1">Table</label>
+            <select id="order-table" class="w-full px-2.5 py-1.5 rounded-lg border border-[#D3BDA1] bg-[#FAF7F2] text-[#362719]">
+              <option value="Table 1">Table 1 (Window)</option>
+              <option value="Table 2">Table 2 (Lounge)</option>
+              <option value="Table 4" selected>Table 4 (Coworking)</option>
+              <option value="Table 7">Table 7 (Patio)</option>
+              <option value="Counter Pickup">Counter Pickup</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-sm pt-2 border-t border-[#E6D7C3]/60">
+          <span class="text-[#654C32] font-medium">Subtotal</span>
+          <span id="cart-subtotal" class="font-bold text-[#362719] font-mono text-base">$0.00</span>
+        </div>
+        <button onclick="handleCheckout()" id="btn-checkout" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-700 to-[#7F6241] hover:from-amber-800 text-white font-semibold text-sm shadow-md flex items-center justify-center gap-2 transition">
+          <span>Send Order to Kitchen</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= AI COMPANION CHAT MODAL ================= -->
+  <div id="chat-modal-overlay" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-lg bg-[#FAF7F2] rounded-2xl shadow-2xl border border-[#E6D7C3] flex flex-col h-[620px] max-h-[90vh] overflow-hidden">
+      <!-- Header -->
+      <div class="p-4 bg-gradient-to-r from-[#4D3925] to-[#7F6241] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-600/30 border border-amber-400/30 flex items-center justify-center text-lg">🤖</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-serif font-bold text-base leading-tight">Café Companion</h3>
+              <span class="text-[10px] bg-amber-400/20 text-amber-200 px-1.5 py-0.5 rounded border border-amber-300/30">Gemini Powered</span>
+            </div>
+            <p class="text-[11px] text-amber-100/70">Natural conversational ordering & recommendations</p>
+          </div>
+        </div>
+        <button onclick="toggleChat(false)" class="p-1.5 rounded-full hover:bg-white/10 text-white/80">✕</button>
+      </div>
+
+      <!-- Messages Body -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#FAF7F2]">
+        <div class="flex gap-2.5 justify-start">
+          <div class="w-7 h-7 rounded-lg bg-amber-800 text-white flex items-center justify-center flex-shrink-0 text-xs shadow-sm">☕</div>
+          <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm shadow-sm bg-white border border-[#E6D7C3] text-[#362719]">
+            Hey there! I'm your Café Companion powered by Google Gemini. Tell me what you're craving (e.g. <em>"iced flat white with oat milk"</em>), ask for focus drink recommendations, or customize your brew!
+            <span class="block text-[10px] mt-1 text-[#9A7B56]">Just now</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Chips -->
+      <div class="px-4 py-2 bg-white/70 border-t border-[#E6D7C3] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button onclick="sendQuickPrompt('I need something iced with oat milk & low sweetness')" class="text-[11px] whitespace-nowrap bg-[#F4EDE2] hover:bg-[#E6D7C3] text-[#654C32] px-2.5 py-1 rounded-full border border-[#D3BDA1]/50">Iced oat milk drink</button>
+        <button onclick="sendQuickPrompt('What is your best drink for deep work & focus?')" class="text-[11px] whitespace-nowrap bg-[#F4EDE2] hover:bg-[#E6D7C3] text-[#654C32] px-2.5 py-1 rounded-full border border-[#D3BDA1]/50">Best for deep work</button>
+        <button onclick="sendQuickPrompt('Add a Velvet Flat White and Almond Croissant')" class="text-[11px] whitespace-nowrap bg-[#F4EDE2] hover:bg-[#E6D7C3] text-[#654C32] px-2.5 py-1 rounded-full border border-[#D3BDA1]/50">Flat White + Croissant</button>
+        <button onclick="sendQuickPrompt('Recommend a caffeine-free refresher')" class="text-[11px] whitespace-nowrap bg-[#F4EDE2] hover:bg-[#E6D7C3] text-[#654C32] px-2.5 py-1 rounded-full border border-[#D3BDA1]/50">Caffeine-free refresher</button>
+      </div>
+
+      <!-- Input Bar -->
+      <div class="p-3 bg-white border-t border-[#E6D7C3] flex items-center gap-2">
+        <input type="text" id="chat-input" onkeydown="if(event.key==='Enter') sendChatMessage()" placeholder="Type your order or question..." class="flex-1 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#D3BDA1] bg-[#FAF7F2] text-[#362719] focus:outline-none focus:ring-2 focus:ring-amber-600/50">
+        <button onclick="sendChatMessage()" id="btn-chat-send" class="p-2.5 rounded-xl bg-[#7F6241] hover:bg-[#654C32] text-white transition shadow-sm">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT STATE & LOGIC -->
+  <script>
+    let menu = [];
+    let orders = [];
+    let community = [];
+    let feedback = [];
+    let cart = [];
+    let currentRole = "customer";
+    let selectedCategory = "all";
+    let selectedMood = "all";
+    let currentRating = 5;
+    let currentVibe = "focused";
+    let chatHistory = [];
+
+    // INITIALIZATION
+    async function init() {
+      await loadMenu();
+      await loadOrders();
+      await loadCommunity();
+      await loadFeedback();
+      await refreshSentiment();
+      renderMenu();
+      renderOrders();
+      renderCommunity();
+      lucide.createIcons();
+    }
+
+    async function loadMenu() {
+      try {
+        const res = await fetch('/api/menu');
+        menu = await res.json();
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await fetch('/api/orders');
+        orders = await res.json();
+        updateOrderBadges();
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadCommunity() {
+      try {
+        const res = await fetch('/api/community');
+        community = await res.json();
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadFeedback() {
+      try {
+        const res = await fetch('/api/feedback');
+        feedback = await res.json();
+      } catch (e) { console.error(e); }
+    }
+
+    // ROLE SWITCHER
+    function setRole(role) {
+      currentRole = role;
+      const btnCust = document.getElementById('btn-role-customer');
+      const btnBarista = document.getElementById('btn-role-barista');
+      const viewCust = document.getElementById('customer-view');
+      const viewBarista = document.getElementById('barista-view');
+
+      if (role === 'customer') {
+        btnCust.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-[#362719] shadow-sm transition';
+        btnBarista.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-[#7F6241] hover:text-[#362719] transition';
+        viewCust.classList.remove('hidden');
+        viewBarista.classList.add('hidden');
+      } else {
+        btnBarista.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-[#362719] shadow-sm transition';
+        btnCust.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-[#7F6241] hover:text-[#362719] transition';
+        viewBarista.classList.remove('hidden');
+        viewCust.classList.add('hidden');
+        renderKDS();
+      }
+      lucide.createIcons();
+    }
+
+    // CUSTOMER TABS
+    function switchCustomerTab(tab) {
+      ['menu', 'orders', 'connect', 'vibe'].forEach(t => {
+        document.getElementById(`content-${t}`).classList.add('hidden');
+        const tabBtn = document.getElementById(`cust-tab-${t}`);
+        tabBtn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#7F6241] hover:text-[#362719] transition';
+      });
+      document.getElementById(`content-${tab}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`cust-tab-${tab}`);
+      activeBtn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-[#362719] shadow-sm transition';
+
+      if (tab === 'orders') renderOrders();
+      if (tab === 'connect') renderCommunity();
+      lucide.createIcons();
+    }
+
+    // RENDER MENU
+    function renderMenu() {
+      const container = document.getElementById('menu-grid');
+      const q = document.getElementById('menu-search-input').value.toLowerCase();
+      const filtered = menu.filter(item => {
+        const catMatch = selectedCategory === 'all' || item.category === selectedCategory;
+        const moodMatch = selectedMood === 'all' || item.moods.includes(selectedMood);
+        const searchMatch = item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q) || item.tags.some(t => t.includes(q));
+        return catMatch && moodMatch && searchMatch;
+      });
+
+      container.innerHTML = filtered.map(item => `
+        <div class="group p-4 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-3xl p-2 rounded-xl bg-[#FAF7F2] border border-[#E6D7C3]/60 group-hover:scale-105 transition">${item.image}</span>
+              <div class="text-right">
+                <span class="font-mono font-bold text-base text-[#362719]">$${item.price.toFixed(2)}</span>
+                <div class="text-[10px] text-stone-500 flex items-center gap-1 justify-end mt-0.5">
+                  <i data-lucide="clock" class="w-3 h-3 text-amber-700"></i>
+                  <span>~${item.prepTimeMinutes} mins</span>
+                </div>
+              </div>
+            </div>
+            <h3 class="font-serif font-bold text-base text-[#362719] mt-3">${item.name}</h3>
+            <p class="text-xs text-[#7F6241] mt-1 line-clamp-2 leading-relaxed">${item.description}</p>
+            <div class="flex flex-wrap gap-1 mt-3">
+              ${item.tags.map(tag => `<span class="text-[10px] bg-[#FAF7F2] text-[#7F6241] px-2 py-0.5 rounded-md border border-[#E6D7C3]">${tag}</span>`).join('')}
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-[#FAF7F2] flex items-center gap-2">
+            <button onclick="addToCart('${item.id}')" class="flex-1 py-2 px-3 rounded-xl bg-[#7F6241] hover:bg-[#654C32] text-white font-medium text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Quick Add</span>
+            </button>
+            <button onclick="openCustomizerFor('${item.id}')" class="p-2 rounded-xl bg-[#F4EDE2] hover:bg-[#E6D7C3] text-[#4D3925] text-xs transition" title="Customize with AI">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function setCategory(cat) {
+      selectedCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.className = 'cat-pill text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium bg-[#F4EDE2] text-[#654C32]';
+      });
+      event.target.className = 'cat-pill text-xs whitespace-nowrap px-3 py-1.5 rounded-full font-medium bg-[#4D3925] text-white';
+      renderMenu();
+    }
+
+    async function handleMoodSelect(mood) {
+      selectedMood = mood;
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        btn.className = 'mood-btn text-xs font-medium px-3.5 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50 hover:bg-[#E6D7C3] transition';
+      });
+      event.target.className = 'mood-btn text-xs font-medium px-3.5 py-1.5 rounded-full border bg-[#7F6241] text-white border-[#654C32] transition';
+
+      const recBox = document.getElementById('rec-result-box');
+      if (mood === 'all') {
+        recBox.classList.add('hidden');
+        renderMenu();
+        return;
+      }
+
+      recBox.classList.remove('hidden');
+      document.getElementById('rec-sommelier-note').innerText = 'Asking Gemini sommelier for perfect pairings...';
+      document.getElementById('rec-items-grid').innerHTML = '';
+
+      try {
+        const res = await fetch('/api/recommend', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ mood: mood })
+        });
+        const data = await res.json();
+        document.getElementById('rec-sommelier-note').innerText = `"${data.sommelierNote}"`;
+        document.getElementById('rec-items-grid').innerHTML = data.recommendations.map(r => {
+          const item = menu.find(i => i.id === r.itemId);
+          if (!item) return '';
+          return `
+            <div class="p-2.5 rounded-lg bg-white border border-amber-200 shadow-xs flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">${item.image}</span>
+                <div>
+                  <div class="text-xs font-bold text-[#362719]">${item.name}</div>
+                  <div class="text-[11px] text-[#7F6241]">${r.reason}</div>
+                </div>
+              </div>
+              <button onclick="addToCart('${item.id}')" class="px-2.5 py-1 rounded-md bg-amber-700 hover:bg-amber-800 text-white text-[11px] font-semibold flex items-center gap-1 flex-shrink-0">
+                + $${item.price.toFixed(2)}
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error(err);
+      }
+      renderMenu();
+    }
+
+    // CART LOGIC
+    function addToCart(itemId, custom) {
+      const item = menu.find(i => i.id === itemId);
+      if (!item) return;
+
+      const existing = cart.find(c => c.menuItemId === itemId && c.customization?.milk === custom?.milk);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({
+          id: 'cart-' + Date.now(),
+          menuItemId: item.id,
+          name: item.name,
+          price: item.price,
+          quantity: 1,
+          customization: custom || { size: 'regular' }
+        });
+      }
+      updateCartDrawer();
+      toggleCart(true);
+    }
+
+    function toggleCart(open) {
+      const overlay = document.getElementById('cart-drawer-overlay');
+      if (open) {
+        updateCartDrawer();
+        overlay.classList.remove('hidden');
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function updateCartDrawer() {
+      const countEl = document.getElementById('cart-drawer-count');
+      const badgeEl = document.getElementById('cart-badge');
+      const listEl = document.getElementById('cart-items-container');
+      const footerEl = document.getElementById('cart-footer');
+      const totalCount = cart.reduce((acc, i) => acc + i.quantity, 0);
+      const subtotal = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+
+      countEl.innerText = `${totalCount} items`;
+      if (totalCount > 0) {
+        badgeEl.innerText = totalCount;
+        badgeEl.classList.remove('hidden');
+        footerEl.classList.remove('hidden');
+        document.getElementById('cart-subtotal').innerText = `$${subtotal.toFixed(2)}`;
+      } else {
+        badgeEl.classList.add('hidden');
+        footerEl.classList.add('hidden');
+      }
+
+      if (cart.length === 0) {
+        listEl.innerHTML = `
+          <div class="h-64 flex flex-col items-center justify-center text-center text-[#7F6241]">
+            <span class="text-4xl opacity-40 mb-2">☕</span>
+            <p class="font-medium text-sm">Your order tray is empty.</p>
+            <p class="text-xs text-[#9A7B56] mt-1 max-w-xs">Explore our specialty menu or ask Gemini to craft your custom cup!</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = cart.map((item, idx) => `
+          <div class="p-3 rounded-xl bg-white border border-[#E6D7C3]/80 shadow-sm flex items-start justify-between gap-3">
+            <div class="flex-1">
+              <h4 class="font-medium text-sm text-[#362719]">${item.name}</h4>
+              <div class="text-[11px] text-[#7F6241] space-x-1.5 mt-0.5">
+                ${item.customization?.size ? `<span class="capitalize">${item.customization.size}</span>` : ''}
+                ${item.customization?.milk ? `<span>• ${item.customization.milk} milk</span>` : ''}
+                ${item.customization?.extraNotes ? `<span class="italic">• "${item.customization.extraNotes}"</span>` : ''}
+              </div>
+              <div class="text-xs font-semibold text-amber-800 mt-1">$${(item.price * item.quantity).toFixed(2)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 bg-[#F4EDE2] px-2 py-1 rounded-lg border border-[#E6D7C3]">
+              <button onclick="changeCartQty(${idx}, -1)" class="p-0.5 hover:text-amber-800 text-stone-600">-</button>
+              <span class="text-xs font-bold w-4 text-center text-[#362719]">${item.quantity}</span>
+              <button onclick="changeCartQty(${idx}, 1)" class="p-0.5 hover:text-amber-800 text-stone-600">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function changeCartQty(idx, delta) {
+      cart[idx].quantity += delta;
+      if (cart[idx].quantity <= 0) cart.splice(idx, 1);
+      updateCartDrawer();
+    }
+
+    async function handleCheckout() {
+      if (cart.length === 0) return;
+      const custName = document.getElementById('order-cust-name').value || 'Guest';
+      const table = document.getElementById('order-table').value || 'Table 4';
+
+      const btn = document.getElementById('btn-checkout');
+      btn.innerText = 'Transmitting to Barista KDS...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            customerName: custName,
+            tableNumber: table,
+            items: cart
+          })
+        });
+        const newOrder = await res.json();
+        orders.unshift(newOrder);
+        cart = [];
+        updateCartDrawer();
+        toggleCart(false);
+        switchCustomerTab('orders');
+      } catch (err) {
+        console.error(err);
+      } finally {
+        btn.innerText = 'Send Order to Kitchen';
+        btn.disabled = false;
+      }
+    }
+
+    // RENDER ORDERS (BETTER WAITS)
+    function renderOrders() {
+      const container = document.getElementById('orders-list-container');
+      if (orders.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 text-[#7F6241]">
+            <p class="font-medium text-sm">No active orders right now.</p>
+            <button onclick="switchCustomerTab('menu')" class="mt-3 px-4 py-2 rounded-xl bg-[#7F6241] text-white text-xs font-semibold">Browse Menu</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = orders.map(ord => {
+        const statusIdx = ['pending', 'brewing', 'ready', 'completed'].indexOf(ord.status);
+        return `
+          <div class="p-4 sm:p-5 rounded-xl bg-[#FAF7F2] border border-[#E6D7C3] space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-[#362719]">Order #${ord.id.slice(-4)}</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-white border border-[#E6D7C3] font-medium text-[#7F6241]">${ord.tableNumber}</span>
+                </div>
+                <p class="text-xs text-[#7F6241] mt-0.5">Customer: ${ord.customerName} • Placed ${ord.createdAt}</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-semibold text-amber-800">Estimated: ~${ord.estimatedMinutes} mins</span>
+                <div class="text-sm font-bold font-mono text-[#362719]">$${ord.totalPrice.toFixed(2)}</div>
+              </div>
+            </div>
+
+            <!-- Stepper -->
+            <div class="relative flex items-center justify-between text-xs font-medium">
+              ${['Received', 'Brewing', 'Ready for Counter', 'Enjoyed'].map((label, idx) => `
+                <div class="flex flex-col items-center z-10 flex-1 text-center">
+                  <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition ${statusIdx >= idx ? 'bg-amber-700 text-white shadow-sm' : 'bg-white border-2 border-stone-300 text-stone-400'} ${statusIdx === idx ? 'ring-4 ring-amber-200' : ''}">
+                    ${statusIdx >= idx ? '✓' : idx + 1}
+                  </div>
+                  <span class="text-[11px] mt-1.5 ${statusIdx >= idx ? 'text-[#362719] font-bold' : 'text-stone-400'}">${label}</span>
+                </div>
+              `).join('')}
+              <div class="absolute left-8 right-8 top-3.5 -translate-y-1/2 h-0.5 bg-stone-300 -z-0"></div>
+            </div>
+
+            <!-- Items -->
+            <div class="bg-white p-3 rounded-xl border border-[#E6D7C3]/60 space-y-1 text-xs">
+              <span class="font-semibold text-[#4D3925] text-[11px] uppercase tracking-wider">Items:</span>
+              ${ord.items.map(i => `
+                <div class="flex justify-between items-center text-[#362719]">
+                  <span>${i.quantity}x ${i.name} ${i.customization?.milk ? `<span class="text-[#7F6241]">(${i.customization.milk} milk)</span>` : ''}</span>
+                  <span class="font-mono text-stone-500">$${(i.price * i.quantity).toFixed(2)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // CONNECT PEOPLE (LOUNGE)
+    function renderCommunity() {
+      const container = document.getElementById('community-grid');
+      container.innerHTML = community.map(m => `
+        <div class="p-4 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-lg">${m.avatar}</div>
+                <div>
+                  <h4 class="font-bold text-sm text-[#362719]">${m.name}</h4>
+                  <span class="text-[11px] text-[#7F6241]">Seated at ${m.tableNumber}</span>
+                </div>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Open to chat</span>
+            </div>
+            <div class="mt-3 text-xs bg-[#FAF7F2] p-2.5 rounded-xl border border-[#E6D7C3]/60">
+              <span class="text-[#7F6241] font-medium">Working on: </span>
+              <span class="text-[#362719] font-semibold">${m.workingOn}</span>
+            </div>
+            <div class="flex flex-wrap gap-1 mt-2.5">
+              ${m.interests.map(i => `<span class="text-[10px] bg-[#F4EDE2] text-[#654C32] px-2 py-0.5 rounded-md">#${i}</span>`).join('')}
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-stone-100" id="icebreaker-box-${m.id}">
+            <button onclick="generateIcebreaker('${m.id}')" class="w-full py-2 px-3 rounded-xl bg-[#FAF7F2] hover:bg-[#F4EDE2] border border-[#D3BDA1] text-[#654C32] text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span>Generate AI Icebreaker</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function handleJoinCommunity(e) {
+      e.preventDefault();
+      const name = document.getElementById('comm-name').value;
+      const table = document.getElementById('comm-table').value;
+      const work = document.getElementById('comm-work').value;
+
+      try {
+        const res = await fetch('/api/community', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            name, tableNumber: table, workingOn: work, interests: ['Coffee', 'Tech']
+          })
+        });
+        const newMem = await res.json();
+        community.unshift(newMem);
+        renderCommunity();
+        document.getElementById('comm-name').value = '';
+        document.getElementById('comm-work').value = '';
+      } catch (err) { console.error(err); }
+    }
+
+    async function generateIcebreaker(memId) {
+      const box = document.getElementById(`icebreaker-box-${memId}`);
+      box.innerHTML = `<span class="text-xs text-amber-800 animate-pulse">Gemini is crafting natural icebreaker...</span>`;
+      const member = community.find(m => m.id === memId);
+
+      try {
+        const res = await fetch('/api/connect', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            userProfile: { name: "Guest", workingOn: "Creative work", interests: ["Coffee", "Building"] },
+            otherMember: member
+          })
+        });
+        const data = await res.json();
+        box.innerHTML = `
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs space-y-1">
+            <div class="text-[11px] font-bold text-amber-900 flex items-center gap-1">✨ AI Icebreaker Idea:</div>
+            <p class="text-amber-950 italic">${data.suggestedIcebreaker}</p>
+            <p class="text-[10px] text-amber-800"><strong>Common Ground:</strong> ${data.commonGround}</p>
+          </div>
+        `;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // UNDERSTAND ROOM (FEEDBACK)
+    function setRating(r) {
+      currentRating = r;
+      document.querySelectorAll('.star-btn').forEach((b, i) => {
+        b.className = i < r ? 'star-btn w-9 h-9 rounded-xl font-bold text-sm bg-amber-600 text-white' : 'star-btn w-9 h-9 rounded-xl font-bold text-sm bg-[#F4EDE2] text-[#7F6241]';
+      });
+    }
+
+    function setVibe(v) {
+      currentVibe = v;
+      document.querySelectorAll('.vibe-btn').forEach(b => {
+        b.className = 'vibe-btn text-xs px-3 py-1.5 rounded-full border bg-[#F4EDE2] text-[#654C32] border-[#D3BDA1]/50';
+      });
+      event.target.className = 'vibe-btn text-xs px-3 py-1.5 rounded-full border bg-[#7F6241] text-white border-[#654C32]';
+    }
+
+    async function handleFeedbackSubmit(e) {
+      e.preventDefault();
+      const temp = document.getElementById('fb-temp').value;
+      const music = document.getElementById('fb-music').value;
+      const note = document.getElementById('fb-note').value;
+      const btn = document.getElementById('btn-submit-fb');
+
+      try {
+        await fetch('/api/feedback', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            rating: currentRating,
+            vibe: currentVibe,
+            temperatureComment: temp,
+            musicVolume: music,
+            comment: note
+          })
+        });
+        btn.innerHTML = `<span>✓ Sent! Thank you for tuning the space</span>`;
+        setTimeout(() => {
+          btn.innerHTML = `<i data-lucide="thumbs-up" class="w-4 h-4"></i><span>Submit Live Pulse Check</span>`;
+          lucide.createIcons();
+          document.getElementById('fb-note').value = '';
+        }, 2000);
+        await refreshSentiment();
+      } catch (err) { console.error(err); }
+    }
+
+    // BARISTA KDS LOGIC
+    function renderKDS() {
+      const pending = orders.filter(o => o.status === 'pending');
+      const brewing = orders.filter(o => o.status === 'brewing');
+      const ready = orders.filter(o => o.status === 'ready');
+
+      document.getElementById('kds-metric-queue').innerText = `${pending.length + brewing.length} orders`;
+      document.getElementById('kds-metric-wait').innerText = `~${Math.max(3, (pending.length + brewing.length) * 3)} mins`;
+      document.getElementById('kds-metric-ready').innerText = ready.length;
+
+      document.getElementById('kds-col-pending-title').innerText = `Incoming Queue (${pending.length})`;
+      document.getElementById('kds-col-brewing-title').innerText = `At Espresso Bar (${brewing.length})`;
+      document.getElementById('kds-col-ready-title').innerText = `Ready for Counter (${ready.length})`;
+
+      // Incoming
+      document.getElementById('kds-col-pending').innerHTML = pending.length === 0 ? `<div class="p-6 text-center text-stone-400 bg-white/50 rounded-2xl border border-dashed border-stone-300 text-xs">No incoming tickets.</div>` : pending.map(ord => `
+        <div class="p-4 rounded-2xl bg-white border border-[#E6D7C3] shadow-sm space-y-3">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="font-bold text-sm text-[#362719]">#${ord.id.slice(-4)} • ${ord.customerName}</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 ml-1.5">${ord.tableNumber}</span>
+            </div>
+          </div>
+          <div class="space-y-1 text-xs">
+            ${ord.items.map(i => `<div class="p-2 rounded-lg bg-[#FAF7F2] font-medium text-[#362719]">${i.quantity}x ${i.name} ${i.customization?.milk ? `<span class="text-amber-800 font-semibold">(${i.customization.milk} milk)</span>` : ''}</div>`).join('')}
+          </div>
+          <button onclick="advanceOrderStatus('${ord.id}', 'brewing')" class="w-full py-2 px-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <span>Start Brewing</span> →
+          </button>
+        </div>
+      `).join('');
+
+      // Brewing
+      document.getElementById('kds-col-brewing').innerHTML = brewing.length === 0 ? `<div class="p-6 text-center text-stone-400 bg-white/50 rounded-2xl border border-dashed border-stone-300 text-xs">No drinks currently brewing.</div>` : brewing.map(ord => `
+        <div class="p-4 rounded-2xl bg-white border-2 border-blue-200 shadow-sm space-y-3">
+          <div class="flex items-start justify-between">
+            <span class="font-bold text-sm text-[#362719]">#${ord.id.slice(-4)} • ${ord.customerName} (${ord.tableNumber})</span>
+            <span class="text-[10px] text-blue-700 bg-blue-100 font-bold px-2 py-0.5 rounded-full">BREWING</span>
+          </div>
+          <div class="space-y-1 text-xs">
+            ${ord.items.map(i => `<div class="p-2 rounded-lg bg-blue-50/50 text-[#362719]">${i.quantity}x ${i.name} ${i.customization?.milk ? `<span class="text-blue-900 font-semibold">(${i.customization.milk} milk)</span>` : ''}</div>`).join('')}
+          </div>
+          <button onclick="advanceOrderStatus('${ord.id}', 'ready')" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <span>Mark Ready for Pickup</span>
+          </button>
+        </div>
+      `).join('');
+
+      // Ready
+      document.getElementById('kds-col-ready').innerHTML = ready.length === 0 ? `<div class="p-6 text-center text-stone-400 bg-white/50 rounded-2xl border border-dashed border-stone-300 text-xs">No orders at counter.</div>` : ready.map(ord => `
+        <div class="p-4 rounded-2xl bg-white border border-emerald-200 shadow-sm space-y-3">
+          <div class="flex items-start justify-between">
+            <span class="font-bold text-sm text-[#362719]">#${ord.id.slice(-4)} - ${ord.customerName}</span>
+            <span class="text-[10px] text-emerald-800 bg-emerald-100 font-bold px-2 py-0.5 rounded-full">READY</span>
+          </div>
+          <p class="text-xs text-emerald-800 font-semibold">Call ${ord.tableNumber}</p>
+          <button onclick="advanceOrderStatus('${ord.id}', 'completed')" class="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <span>Handed to Customer (Done)</span>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function advanceOrderStatus(ordId, nextStatus) {
+      try {
+        const res = await fetch(`/api/orders/${ordId}`, {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ status: nextStatus })
+        });
+        const updated = await res.json();
+        const idx = orders.findIndex(o => o.id === ordId);
+        if (idx !== -1) orders[idx] = updated;
+        renderKDS();
+        renderOrders();
+      } catch (e) { console.error(e); }
+    }
+
+    async function refreshSentiment() {
+      try {
+        const res = await fetch('/api/sentiment', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            feedbacks: feedback,
+            queueLength: orders.filter(o => o.status in ['pending', 'brewing']).length
+          })
+        });
+        const data = await res.json();
+        document.getElementById('vibe-score-display').innerText = `${data.overallScore} ★`;
+        document.getElementById('kds-metric-score').innerText = `${data.overallScore} / 5.0`;
+        document.getElementById('kds-live-notice').innerText = `Notice: ${data.liveNotice}`;
+        document.getElementById('kds-tips-grid').innerHTML = data.actionableBaristaTips.map(t => `
+          <div class="p-2.5 rounded-xl bg-white/10 border border-white/10 text-xs text-amber-50 flex items-start gap-2">
+            <span class="text-amber-300 font-bold">•</span>
+            <span>${t}</span>
+          </div>
+        `).join('');
+      } catch (e) { console.error(e); }
+    }
+
+    // AI CHAT CONVERSATIONAL ORDERING
+    function toggleChat(open) {
+      const modal = document.getElementById('chat-modal-overlay');
+      if (open) {
+        modal.classList.remove('hidden');
+        document.getElementById('chat-input').focus();
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function sendQuickPrompt(prompt) {
+      document.getElementById('chat-input').value = prompt;
+      sendChatMessage();
+    }
+
+    function openCustomizerFor(itemId) {
+      const item = menu.find(i => i.id === itemId);
+      toggleChat(true);
+      sendQuickPrompt(`I want to order the ${item.name}. Can you recommend the best milk and custom options for it?`);
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const container = document.getElementById('chat-messages');
+      container.innerHTML += `
+        <div class="flex gap-2.5 justify-end">
+          <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm shadow-sm bg-[#7F6241] text-white">
+            ${text}
+            <span class="block text-[10px] mt-1 text-white/70">Just now</span>
+          </div>
+        </div>
+      `;
+      input.value = '';
+      container.scrollTop = container.scrollHeight;
+
+      // Typing indicator
+      const typingId = 'typing-' + Date.now();
+      container.innerHTML += `
+        <div id="${typingId}" class="flex gap-2.5 items-center text-xs text-[#7F6241]">
+          <div class="w-7 h-7 rounded-lg bg-amber-800 text-white flex items-center justify-center text-xs">☕</div>
+          <div class="bg-white px-3 py-2 rounded-xl border border-[#E6D7C3] shadow-sm flex items-center gap-1.5">
+            <span class="animate-spin text-amber-600">✨</span>
+            <span>Companion is preparing your order with Gemini...</span>
+          </div>
+        </div>
+      `;
+      container.scrollTop = container.scrollHeight;
+
+      chatHistory.push({ text: text });
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            messages: chatHistory,
+            currentCart: cart
+          })
+        });
+        const data = await res.json();
+        document.getElementById(typingId).remove();
+
+        let actionsHtml = '';
+        if (data.cartActions && data.cartActions.length > 0) {
+          actionsHtml = `
+            <div class="mt-2.5 pt-2 border-t border-amber-100 flex flex-col gap-1.5">
+              <span class="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">✨ Added directly to your order tray:</span>
+              ${data.cartActions.map(act => {
+                const item = menu.find(i => i.id === act.menuItemId);
+                if (!item) return '';
+                // Add to actual cart
+                addToCart(item.id, act.customization);
+                return `
+                  <div class="bg-amber-50/70 p-2 rounded-lg border border-amber-200/50 flex items-center justify-between text-xs">
+                    <span class="font-medium text-[#4D3925]">${item.name} ${act.customization?.milk ? `(${act.customization.milk} milk)` : ''}</span>
+                    <span class="text-[11px] text-amber-800">$${item.price.toFixed(2)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        container.innerHTML += `
+          <div class="flex gap-2.5 justify-start">
+            <div class="w-7 h-7 rounded-lg bg-amber-800 text-white flex items-center justify-center flex-shrink-0 text-xs shadow-sm">☕</div>
+            <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm shadow-sm bg-white border border-[#E6D7C3] text-[#362719]">
+              ${data.reply}
+              ${actionsHtml}
+              <span class="block text-[10px] mt-1 text-[#9A7B56]">Just now</span>
+            </div>
+          </div>
+        `;
+        container.scrollTop = container.scrollHeight;
+      } catch (err) {
+        document.getElementById(typingId)?.remove();
+        console.error(err);
+      }
+    }
+
+    function updateOrderBadges() {
+      const active = orders.filter(o => o.status in ['pending', 'brewing']);
+      const dot = document.getElementById('active-orders-dot');
+      if (active.length > 0) dot.classList.remove('hidden');
+      else dot.classList.add('hidden');
+    }
+
+    // Run on startup
+    init();
+  </script>
+</body>
+</html>
